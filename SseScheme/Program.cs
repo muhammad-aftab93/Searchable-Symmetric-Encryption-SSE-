@@ -68,6 +68,8 @@ else
     Directory.CreateDirectory("DataOwner/DataFilesEncrypted");
 }
 
+var filenames = new List<string>();
+
 foreach (var file in files)
 {
     var filename = Path.GetFileNameWithoutExtension(file.Name);
@@ -102,15 +104,29 @@ foreach (var file in files)
         Directory.CreateDirectory("Cache");
 
     using var sw = new StreamWriter($"Cache/{filename}.wl.txt");
-    await sw.WriteLineAsync(string.Join(" ", wordlist));
+    await sw.WriteLineAsync(string.Join("\n", wordlist));
+
+    filenames.Add($"{filename}.txt");
 
     // Total number of words in file
     Console.WriteLine($"Number of words in file {filename}.wl.txt: {count}");
 
 }
 
+// Seperating  filenames in a seperate file
+using var fn = new StreamWriter("Cache/tmp.txt");
+await fn.WriteLineAsync(string.Join("\n", filenames));
+
+// Encrypting seperated filenames
+using var efn = new StreamWriter("Cache/tmp.aes");
+var encryptedFilenames = aesService.EncryptStringToBytes_Aes(string.Join("\n", filenames), Convert.FromBase64String(key), Convert.FromBase64String(iv));
+await efn.WriteLineAsync(Convert.ToBase64String(encryptedFilenames));
+
 Console.WriteLine("Files encrypted successfully.");
 
+///////////////////////////////////////////////////////////////////////////
+////////////////////// Uploads Encrypted Files to CSP /////////////////////
+///////////////////////////////////////////////////////////////////////////
 // Copying files: In real case, encrypted files will be uploaded to the clouds
 if (!Directory.Exists("UserSearch/DataFilesEncrypted"))
     Directory.CreateDirectory("UserSearch/DataFilesEncrypted");
