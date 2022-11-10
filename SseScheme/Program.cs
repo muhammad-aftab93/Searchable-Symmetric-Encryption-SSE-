@@ -73,6 +73,8 @@ foreach (var file in files)
     var filename = Path.GetFileNameWithoutExtension(file.Name);
     var plainContent = File.ReadAllText($"DataOwner/DataFiles/{file.Name}");
 
+    // Todo - Encrypting filenames in Cache/Tmp.aes
+
     // Encrypting file and copying the encrypted file into the DataOwner/DataFilesEncryped
     var encryptedContent = aesService.EncryptStringToBytes_Aes(plainContent, Convert.FromBase64String(key), Convert.FromBase64String(iv));
 
@@ -80,4 +82,48 @@ foreach (var file in files)
     using var fs = new StreamWriter(encryptedFile);
     await fs.WriteLineAsync(Convert.ToBase64String(encryptedContent));
 
+    // Removes punctuation from the content
+    plainContent = new string(plainContent.Where(c => !char.IsPunctuation(c)).ToArray());
+
+    // Removes Carriage Return from the content
+    plainContent = plainContent.TrimEnd('\r', '\n');
+
+    // Removes all the new lines from the content
+    plainContent = plainContent.Replace("\n", "").Replace("\r", " ");
+
+    // Create word list of the file and removing the duplicate words
+    var wordlist = plainContent.Split(" ").Distinct();
+
+    // number of words in the wordlist
+    var count = wordlist.Count();
+
+    // Creating word list file
+    if (!Directory.Exists("Cache"))
+        Directory.CreateDirectory("Cache");
+
+    using var sw = new StreamWriter($"Cache/{filename}.wl.txt");
+    await sw.WriteLineAsync(string.Join(" ", wordlist));
+
+    // Total number of words in file
+    Console.WriteLine($"Number of words in file {filename}.wl.txt: {count}");
+
 }
+
+Console.WriteLine("Files encrypted successfully.");
+
+// Copying files: In real case, encrypted files will be uploaded to the clouds
+if (!Directory.Exists("UserSearch/DataFilesEncrypted"))
+    Directory.CreateDirectory("UserSearch/DataFilesEncrypted");
+
+var encFiles = Directory.GetFiles("DataOwner/DataFilesEncrypted");
+foreach(var f in encFiles)
+{
+    var source = $"DataOwner/DataFilesEncrypted/{Path.GetFileName(f)}";
+    var destination = $"UserSearch/DataFilesEncrypted/{Path.GetFileName(f)}";
+    File.Copy(source, destination, true);
+}
+
+// Time taken to encrypt all the files
+stopWatchFileEncryption.Stop();
+Console.WriteLine("Time taken for encrypting all the files: " + stopWatchFileEncryption.ElapsedMilliseconds + " milliseconds");
+

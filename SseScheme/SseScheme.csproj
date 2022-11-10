@@ -21,6 +21,8 @@
     <None Remove="DataOwner\Keys\" />
     <None Remove="DataOwner\DataFilesEncrypted\" />
     <None Remove="UserSearch\Keys\" />
+    <None Remove="Cache\" />
+    <None Remove="UserSearch\DataFilesEncrypted\" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.0" />
@@ -42,6 +44,8 @@
     <Folder Include="DataOwner\Keys\" />
     <Folder Include="DataOwner\DataFilesEncrypted\" />
     <Folder Include="UserSearch\Keys\" />
+    <Folder Include="Cache\" />
+    <Folder Include="UserSearch\DataFilesEncrypted\" />
   </ItemGroup>
   <ItemGroup>
     <None Update="DataOwner\Keys\secret.iv">
