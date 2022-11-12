@@ -53,7 +53,8 @@ var numFiles = files.Count();
 Console.WriteLine(@$"Total number of files: {numFiles}");
 
 // Computes CspKeyValue=EncKske {filename+numFiles}
-// Todo - CspKeyValue.txt
+if (Directory.Exists("Data") && File.Exists("Data/CspKeyValue.txt"))
+    File.Delete("Data/CspKeyValue.txt");
 
 // Deleting all previously encrypted files
 if (Directory.Exists("DataOwner/DataFilesEncrypted"))
@@ -74,8 +75,6 @@ foreach (var file in files)
 {
     var filename = Path.GetFileNameWithoutExtension(file.Name);
     var plainContent = File.ReadAllText($"DataOwner/DataFiles/{file.Name}");
-
-    // Todo - Encrypting filenames in Cache/Tmp.aes
 
     // Encrypting file and copying the encrypted file into the DataOwner/DataFilesEncryped
     var encryptedContent = aesService.EncryptStringToBytes_Aes(plainContent, Convert.FromBase64String(key), Convert.FromBase64String(iv));
@@ -122,6 +121,14 @@ using var efn = new StreamWriter("Cache/tmp.aes");
 var encryptedFilenames = aesService.EncryptStringToBytes_Aes(string.Join("\n", filenames), Convert.FromBase64String(key), Convert.FromBase64String(iv));
 await efn.WriteLineAsync(Convert.ToBase64String(encryptedFilenames));
 
+if (!Directory.Exists("Data"))
+    Directory.CreateDirectory("Data");
+
+// cspkeyvalue
+using var csp = new StreamWriter("Data/CspKeyValue.txt");
+var cspE = aesService.EncryptStringToBytes_Aes(string.Join("\n", filenames), Convert.FromBase64String(key), Convert.FromBase64String(iv));
+await csp.WriteLineAsync(Convert.ToBase64String(cspE));
+
 Console.WriteLine("Files encrypted successfully.");
 
 ///////////////////////////////////////////////////////////////////////////
@@ -142,4 +149,78 @@ foreach(var f in encFiles)
 // Time taken to encrypt all the files
 stopWatchFileEncryption.Stop();
 Console.WriteLine("Time taken for encrypting all the files: " + stopWatchFileEncryption.ElapsedMilliseconds + " milliseconds");
+
+
+///////////////////////////////////////////////////////////////////////////
+/////////////////////// Creating combined word lists //////////////////////
+///////////////////////////////////////////////////////////////////////////
+
+var stopwatchWordList = new Stopwatch();
+stopwatchWordList.Start();
+
+Console.WriteLine("Merging all the word list files");
+
+using (var mergedFiles = File.Create("Cache/MergedFiles.txt"))
+{
+    var cacheDirectory = new DirectoryInfo("Cache");   // Getting the directory information
+    var wordListFiles = cacheDirectory.GetFiles("*.wl.txt"); // Getting all the text files
+
+    foreach (var file in wordListFiles)
+    {
+        using var input = File.OpenRead(file.FullName);
+        input.CopyTo(mergedFiles);
+    }
+
+    Console.WriteLine("Files merged successfully.");
+}
+
+
+
+// Processing and validating merged list of words
+var mergedListWords = File.ReadAllText("Cache/MergedFiles.txt");
+
+// Removes punctuation from the content
+mergedListWords = new string(mergedListWords.Where(c => !char.IsPunctuation(c)).ToArray());
+
+using var mergedFileList = new StreamWriter("Cache/WordsList.txt");
+await mergedFileList.WriteLineAsync(mergedListWords);
+
+// Removing duplicate
+var mergedUniqueListWords = mergedListWords.Split("\n").Distinct();
+
+if (File.Exists("Cache/UniqueWordList.txt"))
+    File.Delete("Cache/UniqueWordList.txt");
+
+using var uniqueWordList = new StreamWriter("Cache/UniqueWordList.txt");
+await uniqueWordList.WriteLineAsync(string.Join("\n", mergedUniqueListWords));
+
+Console.WriteLine("Wordlist created successfully.");
+
+// Encrypting the unique file
+using var encWordList = new StreamWriter("Cache/UniqueWordList.aes");
+var encryptedWordList = aesService.EncryptStringToBytes_Aes(string.Join("\n", mergedUniqueListWords), Convert.FromBase64String(key), Convert.FromBase64String(iv));
+await encWordList.WriteLineAsync(Convert.ToBase64String(encryptedWordList));
+
+// Time taken to merge and encrypt all files.
+stopWatchFileEncryption.Stop();
+Console.WriteLine("Time taken for merging and encrypting all the files: " + stopWatchFileEncryption.ElapsedMilliseconds + " milliseconds");
+
+///////////////////////////////////////////////////////////////////////////
+//////// Calculating hash for each word - i.e, sse_keywords value /////////
+//////// Calculating number of files containing particular keyword ////////
+//////// Initializing NumSearch value for keywords ////////////////////////
+///////////////////////////////////////////////////////////////////////////
+
+if (File.Exists("Data/Hash.wl.txt"))
+    File.Delete("Data/Hash.wl.txt");
+
+if (File.Exists("Data/NumFiles.txt"))
+    File.Delete("Data/NumFiles.txt");
+
+if (File.Exists("Data/NumSearch"))
+    File.Delete("Data/NumSearch");
+
+// Stopwatch for the hashing function
+var stopwatchHashing = new Stopwatch();
+stopwatchHashing.Start();
 
