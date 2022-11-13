@@ -7,6 +7,11 @@ var aesService = new AesEncryptionService();
 var key = string.Empty;
 var iv = string.Empty;
 
+var numSearch = 0;
+
+var sha256Service = new Sha256Service();
+var helperFunctions = new HelperFunctions();
+
 ///////////////////////////////////////////////////////////////////////////
 ///////////////////////////// Key Generation //////////////////////////////
 ///////////////////////////////////////////////////////////////////////////
@@ -53,8 +58,8 @@ var numFiles = files.Count();
 Console.WriteLine(@$"Total number of files: {numFiles}");
 
 // Computes CspKeyValue=EncKske {filename+numFiles}
-if (Directory.Exists("Data") && File.Exists("Data/CspKeyValue.txt"))
-    File.Delete("Data/CspKeyValue.txt");
+if (Directory.Exists("Data") && File.Exists("DataOwner/Data/CspKeyValue.txt"))
+    File.Delete("DataOwner/Data/CspKeyValue.txt");
 
 // Deleting all previously encrypted files
 if (Directory.Exists("DataOwner/DataFilesEncrypted"))
@@ -90,7 +95,7 @@ foreach (var file in files)
     plainContent = plainContent.TrimEnd('\r', '\n');
 
     // Removes all the new lines from the content
-    plainContent = plainContent.Replace("\n", "").Replace("\r", " ");
+    plainContent = plainContent.Replace("\n", "").Replace("\r", " ").Replace("\n\n", "");
 
     // Create word list of the file and removing the duplicate words
     var wordlist = plainContent.Split(" ").Distinct();
@@ -99,10 +104,10 @@ foreach (var file in files)
     var count = wordlist.Count();
 
     // Creating word list file
-    if (!Directory.Exists("Cache"))
-        Directory.CreateDirectory("Cache");
+    if (!Directory.Exists("DataOwner/Cache"))
+        Directory.CreateDirectory("DataOwner/Cache");
 
-    using var sw = new StreamWriter($"Cache/{filename}.wl.txt");
+    using var sw = new StreamWriter($"DataOwner/Cache/{filename}.wl.txt");
     await sw.WriteLineAsync(string.Join("\n", wordlist));
 
     filenames.Add($"{filename}.txt");
@@ -113,19 +118,19 @@ foreach (var file in files)
 }
 
 // Seperating  filenames in a seperate file
-using var fn = new StreamWriter("Cache/tmp.txt");
+using var fn = new StreamWriter("DataOwner/Cache/tmp.txt");
 await fn.WriteLineAsync(string.Join("\n", filenames));
 
 // Encrypting seperated filenames
-using var efn = new StreamWriter("Cache/tmp.aes");
+using var efn = new StreamWriter("DataOwner/Cache/tmp.aes");
 var encryptedFilenames = aesService.EncryptStringToBytes_Aes(string.Join("\n", filenames), Convert.FromBase64String(key), Convert.FromBase64String(iv));
 await efn.WriteLineAsync(Convert.ToBase64String(encryptedFilenames));
 
-if (!Directory.Exists("Data"))
-    Directory.CreateDirectory("Data");
+if (!Directory.Exists("DataOwner/Data"))
+    Directory.CreateDirectory("DataOwner/Data");
 
 // cspkeyvalue
-using var csp = new StreamWriter("Data/CspKeyValue.txt");
+using var csp = new StreamWriter("DataOwner/Data/CspKeyValue.txt");
 var cspE = aesService.EncryptStringToBytes_Aes(string.Join("\n", filenames), Convert.FromBase64String(key), Convert.FromBase64String(iv));
 await csp.WriteLineAsync(Convert.ToBase64String(cspE));
 
@@ -160,9 +165,9 @@ stopwatchWordList.Start();
 
 Console.WriteLine("Merging all the word list files");
 
-using (var mergedFiles = File.Create("Cache/MergedFiles.txt"))
+using (var mergedFiles = File.Create("DataOwner/Cache/MergedFiles.txt"))
 {
-    var cacheDirectory = new DirectoryInfo("Cache");   // Getting the directory information
+    var cacheDirectory = new DirectoryInfo("DataOwner/Cache");   // Getting the directory information
     var wordListFiles = cacheDirectory.GetFiles("*.wl.txt"); // Getting all the text files
 
     foreach (var file in wordListFiles)
@@ -177,27 +182,27 @@ using (var mergedFiles = File.Create("Cache/MergedFiles.txt"))
 
 
 // Processing and validating merged list of words
-var mergedListWords = File.ReadAllText("Cache/MergedFiles.txt");
+var mergedListWords = File.ReadAllText("DataOwner/Cache/MergedFiles.txt");
 
 // Removes punctuation from the content
 mergedListWords = new string(mergedListWords.Where(c => !char.IsPunctuation(c)).ToArray());
 
-using var mergedFileList = new StreamWriter("Cache/WordsList.txt");
+using var mergedFileList = new StreamWriter("DataOwner/Cache/WordsList.txt");
 await mergedFileList.WriteLineAsync(mergedListWords);
 
 // Removing duplicate
 var mergedUniqueListWords = mergedListWords.Split("\n").Distinct();
 
-if (File.Exists("Cache/UniqueWordList.txt"))
-    File.Delete("Cache/UniqueWordList.txt");
+if (File.Exists("DataOwner/Cache/UniqueWordList.txt"))
+    File.Delete("DataOwner/Cache/UniqueWordList.txt");
 
-using var uniqueWordList = new StreamWriter("Cache/UniqueWordList.txt");
+using var uniqueWordList = new StreamWriter("DataOwner/Cache/UniqueWordList.txt");
 await uniqueWordList.WriteLineAsync(string.Join("\n", mergedUniqueListWords));
 
 Console.WriteLine("Wordlist created successfully.");
 
 // Encrypting the unique file
-using var encWordList = new StreamWriter("Cache/UniqueWordList.aes");
+using var encWordList = new StreamWriter("DataOwner/Cache/UniqueWordList.aes");
 var encryptedWordList = aesService.EncryptStringToBytes_Aes(string.Join("\n", mergedUniqueListWords), Convert.FromBase64String(key), Convert.FromBase64String(iv));
 await encWordList.WriteLineAsync(Convert.ToBase64String(encryptedWordList));
 
@@ -211,16 +216,75 @@ Console.WriteLine("Time taken for merging and encrypting all the files: " + stop
 //////// Initializing NumSearch value for keywords ////////////////////////
 ///////////////////////////////////////////////////////////////////////////
 
-if (File.Exists("Data/Hash.wl.txt"))
-    File.Delete("Data/Hash.wl.txt");
+if (File.Exists("DataOwner/Data/Hash.wl.txt"))
+    File.Delete("DataOwner/Data/Hash.wl.txt");
 
-if (File.Exists("Data/NumFiles.txt"))
-    File.Delete("Data/NumFiles.txt");
+if (File.Exists("DataOwner/Data/NumFiles.txt"))
+    File.Delete("DataOwner/Data/NumFiles.txt");
 
-if (File.Exists("Data/NumSearch"))
-    File.Delete("Data/NumSearch");
+if (File.Exists("DataOwner/Data/NumSearch.txt"))
+    File.Delete("DataOwner/Data/NumSearch.txt");
 
 // Stopwatch for the hashing function
 var stopwatchHashing = new Stopwatch();
 stopwatchHashing.Start();
 
+// Read all files from the directory
+var flInfo = new Dictionary<string, string>();
+var dirInfo = new DirectoryInfo("DataOwner/DataFiles");
+var fls = dirInfo.GetFiles("*.txt");
+foreach (var file in fls)
+{
+    flInfo.Add(file.Name, File.ReadAllText(file.FullName));
+}
+
+// Computing hash for each word
+var uniqueWrdslst = File.ReadAllText("DataOwner/Cache/UniqueWordList.txt").Split("\n");
+var uniqueWrdslstHash = new List<string>();
+var numFilesList = new List<int>();
+var numSearchList = new List<int>();
+foreach (var word in uniqueWrdslst)
+{
+    // hash
+    uniqueWrdslstHash.Add(sha256Service.ComputeHash(word));
+
+    // number of files
+    int count = 0;
+    foreach (var cal in flInfo.Values)
+        if (cal.Contains(word))
+            count++;
+
+    // num files
+    numFilesList.Add(count);
+
+    // num Search
+    numSearchList.Add(numSearch);
+}
+
+// Files writes
+using (var sw = new StreamWriter("DataOwner/Data/Hash.wl.txt"))
+{
+    await sw.WriteLineAsync(string.Join("\n", uniqueWrdslstHash));
+}
+
+using (var sw = new StreamWriter("DataOwner/Data/NumFiles.txt"))
+{
+    await sw.WriteLineAsync(string.Join("\n", numFilesList));
+}
+
+using (var sw = new StreamWriter("DataOwner/Data/NumSearch.txt"))
+{
+    await sw.WriteLineAsync(string.Join("\n", numSearchList));
+}
+
+// stopwatch
+stopwatchHashing.Stop();
+Console.WriteLine("Time taken by hashing algorithm: " + stopwatchHashing.ElapsedMilliseconds + " milliseconds");
+
+
+int s = 1 + 1;
+//foreach(string line in File.ReadLines("DataOwner/Cache/UniqueWordList.txt"))
+//{
+//    var hash = sha256Service.ComputeHash(line);
+//    Console.WriteLine(hash);
+//}
