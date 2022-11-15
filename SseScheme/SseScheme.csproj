@@ -210,9 +210,6 @@
     <None Update="DataOwner\DataFiles\2.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="DataOwner\DataFiles\3.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
     <None Update="DataOwner\Keys\key.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
