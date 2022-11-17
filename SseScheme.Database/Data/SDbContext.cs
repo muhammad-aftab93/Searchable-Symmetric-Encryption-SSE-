@@ -8,7 +8,7 @@ namespace SseScheme.Database.Data
     {
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            optionsBuilder.UseSqlServer("Server=localhost;Database=SseScheme;User Id=sa;Password=Local@1234;");
+            optionsBuilder.UseSqlServer("Server=127.0.0.1;Database=SseScheme;User Id=sa;Password=Local@1234;TrustServerCertificate=true");
         }
 
         public DbSet<SseCspKeywords> SseCspKeywords { get; set; } = null!;

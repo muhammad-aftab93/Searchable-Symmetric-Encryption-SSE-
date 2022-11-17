@@ -16,4 +16,3 @@ namespace SseScheme.Database.Entities
         public string CspKeywordValue { get; set; } = null!;
     }
 }
-

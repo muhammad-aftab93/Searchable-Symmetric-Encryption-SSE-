@@ -341,10 +341,15 @@ using (var sw = new StreamWriter("DataOwner/Data/CspKeywordsAddress.txt"))
 
 }
 
+var sseKeywordsList = new List<string>();
 using (var sw = new StreamWriter("DataOwner/Data/SseKeywords.txt"))
 {
     for (int i = 0; i < kwNumFiles.Count; i++)
-        await sw.WriteLineAsync($"{uniqueWrdslstHash[i]} {numFilesList[i]} {numSearchList[i]}");
+    {
+        var sseKeyword = $"{uniqueWrdslstHash[i]} {numFilesList[i]} {numSearchList[i]}";
+        await sw.WriteLineAsync(sseKeyword);
+        sseKeywordsList.Add(sseKeyword);
+    }
 }
 
 // stopwatch
@@ -352,12 +357,15 @@ stopwatchCspFunc.Stop();
 Console.WriteLine("Time taken for calculating Kw and CSP Address Algorithm: " + stopwatchCspFunc.ElapsedMilliseconds + " milliseconds");
 
 
+var sseCspKeywordsList = new List<string>();
 using (var sw = new StreamWriter("DataOwner/Data/SseCspKeywords.txt"))
 {
     for (int i = 0; i < kwNumFiles.Count; i++)
-        await sw.WriteLineAsync(
-            $"{cspKeywordsAddressList[i]} {encryptedFilenames[i]}"
-            );
+    {
+        var sseCspKeyword = $"{cspKeywordsAddressList[i]} {encryptedFilenames[i]}";
+        await sw.WriteLineAsync(sseCspKeyword);
+        sseCspKeywordsList.Add(sseCspKeyword);
+    }
 }
 
 
@@ -365,3 +373,21 @@ using (var sw = new StreamWriter("DataOwner/Data/SseCspKeywords.txt"))
 /////////////// Uploading evaluated data into the database ////////////////
 ///////////////////////////////////////////////////////////////////////////
 
+var sseKeywordService = new SseKeywordsService();
+var sseCspKeywordsService = new SseCspKeywordsService();
+
+// Truncate table sse_keywords
+ await sseKeywordService.TruncateSseKeywordsTable();
+
+// Creating entries in sse_keywords table
+await sseKeywordService.AddSseKeywordsByListAsync(sseKeywordsList);
+
+// Truncate table sse_csp_keywords table
+await sseCspKeywordsService.TruncateSseCspKeywordsTable();
+
+// Creating entries in sse_csp_keywords table
+await sseCspKeywordsService.AddSseCspKeywordsByListAsync(sseCspKeywordsList);
+
+// Stopwatch stops here.
+stopWatch.Stop();
+Console.WriteLine("Total Time taken by script: " + stopWatch.ElapsedMilliseconds + " milliseconds");

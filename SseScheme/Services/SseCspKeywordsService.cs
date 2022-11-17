@@ -11,6 +11,15 @@ namespace SseScheme.Services
         {
             _provider = new SseCspKeywordsProvider();
         }
+
+        public async Task AddSseCspKeywordsByListAsync(List<string> sseCspKeywordsList)
+        {
+            await _provider.AddSseCspKeywordsByListAsync(sseCspKeywordsList);
+        }
+
+        public async Task TruncateSseCspKeywordsTable()
+        {
+            await _provider.TruncateSseCspKeywordsTable();
+        }
     }
 }
-
