@@ -88,6 +88,13 @@ namespace SseScheme.Services
             return plaintext;
         }
 
+        public (string key, string iv) GenerateNewKey()
+        {
+            var aes = Aes.Create();
+            aes.GenerateIV();
+            aes.GenerateKey();
+            return (Convert.ToBase64String(aes.Key), Convert.ToBase64String(aes.IV));
+        }
     }
 }
 
