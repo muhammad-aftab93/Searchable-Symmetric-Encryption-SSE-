@@ -3,18 +3,23 @@ using System.Security.Cryptography;
 using System.Diagnostics;
 using SseScheme.Services;
 
-namespace SseScheme {
+namespace SseScheme.DataOwner {
     public class Setup {
+        AesEncryptionService aesService;
+        Sha256Service sha256Service;
+        HelperFunctions helperFunctions;
+        string key = string.Empty;
+        string iv = string.Empty;
+        int numSearch = 0;
+
+        public Setup()
+        {
+            aesService = new AesEncryptionService();
+            sha256Service = new Sha256Service();
+            helperFunctions = new HelperFunctions();
+        }
+
         public async Task Start() {
-            var aesService = new AesEncryptionService();
-            var key = string.Empty;
-            var iv = string.Empty;
-
-            var numSearch = 0;
-
-            var sha256Service = new Sha256Service();
-            var helperFunctions = new HelperFunctions();
-
             ///////////////////////////////////////////////////////////////////////////
             ///////////////////////////// Key Generation //////////////////////////////
             ///////////////////////////////////////////////////////////////////////////

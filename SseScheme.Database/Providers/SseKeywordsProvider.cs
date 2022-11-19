@@ -31,6 +31,11 @@ namespace SseScheme.Database.Providers
             await _dbContext.SaveChangesAsync();
         }
 
+        public async Task<List<SseKeywords>> GetSseKeywordsAsync(string keywordHash)
+        {
+            return await _dbContext.SseKeywords.Where(x => x.SseKeyword.Contains(keywordHash)).ToListAsync();
+        }
+
         public async Task TruncateSseKeywordsTable()
         {
             _dbContext.Database.ExecuteSqlRaw("TRUNCATE TABLE SseKeywords");
