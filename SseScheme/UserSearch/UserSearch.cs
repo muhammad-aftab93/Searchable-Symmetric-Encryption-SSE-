@@ -10,8 +10,9 @@ namespace SseScheme.UserSearch
 		Sha256Service sha256Service;
 		SseKeywordsService sseKeywordsService;
         SseCspKeywordsService sseCspKeywordsService;
-        string key = string.Empty;
-        string iv = string.Empty;
+        AesEncryptionService aesEncryptionService;
+        string _key = string.Empty;
+        string _iv = string.Empty;
 
 
 		public UserSearch()
@@ -20,8 +21,10 @@ namespace SseScheme.UserSearch
 			sseKeywordsService = new SseKeywordsService();
             sseCspKeywordsService = new SseCspKeywordsService();
 
-            key = "";
-            iv = "";
+            _key = File.ReadAllText("UserSearch/Keys/key.txt");
+            _iv = File.ReadAllText("UserSearch/Keys/iv.txt");
+
+            aesEncryptionService = new AesEncryptionService();
         }
 
 		public async Task Start()
@@ -152,6 +155,8 @@ namespace SseScheme.UserSearch
 
                 // }
 
+
+
                 if (!Directory.Exists("UserSearch/Tmp"))
                         Directory.CreateDirectory("UserSearch/Tmp");
 
@@ -160,10 +165,63 @@ namespace SseScheme.UserSearch
 
                 // list of plaintext filenames containing the searched keyword
                 var decryptedFilenames = new List<string>();
-                // foreach(var encryptedFilename in encryptedFilenames)
-                //     decryptedFilenames.Add(
+                foreach (var encryptedFilename in encryptedFilenames)
+                    decryptedFilenames.Add(
+                        aesEncryptionService.DecryptStringFromBytes_Aes(
+                            Convert.FromBase64String(encryptedFilename),
+                            Convert.FromBase64String(_key),
+                            Convert.FromBase64String(_iv)
+                    )
+                    );
 
-                //     );
+                Console.WriteLine($"Number of files containing this keyword: {decryptedFilenames.Count}");
+
+                if (Directory.Exists("UserSearch/DataFiles"))
+                {
+                    var directoryInfo = new DirectoryInfo("UserSearch/DataFiles");
+                    var filesInfo = directoryInfo.GetFiles();
+                    foreach(var file in filesInfo)
+                    {
+                        File.Delete(file.FullName);
+                    }    
+                }
+
+                Directory.CreateDirectory("UserSearch/DataFiles");
+
+                // Decrypting files containing that keyword
+                foreach (var filename in decryptedFilenames)
+                {
+                    Console.WriteLine("\nFile to decrypt: " + filename + ".aes");
+                    var encryptedFilePath = $"UserSearch/DataFilesEncrypted/{filename}.aes";
+                    var decryptedFilePath = $"UserSearch/DataFiles/{filename}.txt";
+
+                    // Reading content of encrypted file
+                    var encryptedContent = File.ReadAllText(encryptedFilePath);
+
+                    // Decrypting that content
+                    var plainContent = aesEncryptionService.DecryptStringFromBytes_Aes(
+                        Convert.FromBase64String(encryptedContent),
+                        Convert.FromBase64String(_key),
+                        Convert.FromBase64String(_iv)
+                        );
+
+                    using (var sw = new StreamWriter(decryptedFilePath))
+                    {
+                        await sw.WriteLineAsync(plainContent);
+                    }
+                }
+
+                using (var sw = new StreamWriter("DataOwner/Data/UpdatedSseCspKeyword.txt"))
+                {
+                    for (int i = 0; i < updatedCspKeywordsAddress.Count; i++)
+                        await sw.WriteLineAsync($"{searchCsp[i].CspKeywordsId} {updatedCspKeywordsAddress[i]} {searchCsp[i].CspKeywordValue}");
+                }
+
+                Console.WriteLine("\nFiles containing the keywords have been placed in UserSearch/DataFiles/ folder.");
+
+                // stopwatch
+                stopwatch.Stop();
+                Console.WriteLine("Time taken: " + stopwatch.ElapsedMilliseconds + " milliseconds");
 
             }
 

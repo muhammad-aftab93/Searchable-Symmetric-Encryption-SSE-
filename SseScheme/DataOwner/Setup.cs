@@ -106,7 +106,7 @@ namespace SseScheme.DataOwner {
                 plainContent = plainContent.Replace("\n", "").Replace("\r", " ").Replace("\n\n", "");
 
                 // Create word list of the file and removing the duplicate words
-                var wordlist = plainContent.Split(" ").Distinct();
+                var wordlist = plainContent.Split(" ").Distinct().Where(x => x != "");
 
                 // number of words in the wordlist
                 var count = wordlist.Count();
@@ -207,7 +207,8 @@ namespace SseScheme.DataOwner {
             await mergedFileList.WriteLineAsync(mergedListWords);
 
             // Removing duplicate
-            var mergedUniqueListWords = mergedListWords.Split("\n").Distinct();
+            //var mergedUniqueListWords = mergedListWords.Split("\n").Distinct();
+            var mergedUniqueListWords = mergedListWords.Split("\n").Where(x => x != ""); //
 
             if (File.Exists("DataOwner/Cache/UniqueWordList.txt"))
                 File.Delete("DataOwner/Cache/UniqueWordList.txt");

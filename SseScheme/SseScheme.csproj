@@ -25,6 +25,7 @@
     <None Remove="DataOwner\Cache\" />
     <None Remove="UserSearch\Cache\" />
     <None Remove="UserSearch\Data\" />
+    <None Remove="UserSearch\DataFiles\" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.0" />
@@ -50,6 +51,7 @@
     <Folder Include="DataOwner\Cache\" />
     <Folder Include="UserSearch\Cache\" />
     <Folder Include="UserSearch\Data\" />
+    <Folder Include="UserSearch\DataFiles\" />
   </ItemGroup>
   <ItemGroup>
     <None Update="DataOwner\Keys\secret.iv">
