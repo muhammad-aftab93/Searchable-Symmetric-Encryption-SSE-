@@ -84,6 +84,8 @@ namespace SseScheme.DataOwner {
             if (File.Exists("DataOwner/Data/CspKeyValue.txt"))
                 File.Delete("DataOwner/Data/CspKeyValue.txt");
 
+            var wordFilenameHash = new List<(string, string)>();
+
             foreach (var file in files)
             {
                 var filename = Path.GetFileNameWithoutExtension(file.Name);
@@ -106,7 +108,7 @@ namespace SseScheme.DataOwner {
                 plainContent = plainContent.Replace("\n", "").Replace("\r", " ").Replace("\n\n", "");
 
                 // Create word list of the file and removing the duplicate words
-                var wordlist = plainContent.Split(" ").Distinct().Where(x => x != "");
+                var wordlist = plainContent.Split(" ").Distinct().Where(x => x != "").ToList();
 
                 // number of words in the wordlist
                 var count = wordlist.Count();
@@ -141,6 +143,7 @@ namespace SseScheme.DataOwner {
                     {
                         await csp.WriteLineAsync(encryptedFilename);
                         encryptedFilenames.Add(encryptedFilename);
+                        wordFilenameHash.Add((wordlist[i], encryptedFilename));
                     }
                         
                 }
@@ -363,9 +366,20 @@ namespace SseScheme.DataOwner {
             var sseCspKeywordsList = new List<string>();
             using (var sw = new StreamWriter("DataOwner/Data/SseCspKeywords.txt"))
             {
-                for (int i = 0; i < kwNumFiles.Count; i++)
+                //for (int i = 0; i < kwNumFiles.Count; i++)
+                //{
+                //    var sseCspKeyword = $"{cspKeywordsAddressList[i]} {encryptedFilenames[i]}";
+                //    await sw.WriteLineAsync(sseCspKeyword);
+                //    sseCspKeywordsList.Add(sseCspKeyword);
+                //}
+
+                foreach(var value in wordFilenameHash)
                 {
-                    var sseCspKeyword = $"{cspKeywordsAddressList[i]} {encryptedFilenames[i]}";
+                    var hash1 = sha256Service.ComputeHash(value.Item1);
+                    var hash2 = sha256Service.ComputeHash(hash1);
+                    var hash3 = sha256Service.ComputeHash(hash2);
+
+                    var sseCspKeyword = $"{hash3} {value.Item2}";
                     await sw.WriteLineAsync(sseCspKeyword);
                     sseCspKeywordsList.Add(sseCspKeyword);
                 }
