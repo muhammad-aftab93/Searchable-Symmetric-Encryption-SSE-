@@ -1,4 +1,5 @@
 ﻿using System;
+using SseScheme.Database.Entities;
 using SseScheme.Database.Providers;
 
 namespace SseScheme.Services
@@ -20,6 +21,11 @@ namespace SseScheme.Services
         public async Task TruncateSseCspKeywordsTable()
         {
             await _provider.TruncateSseCspKeywordsTable();
+        }
+
+        public async Task<List<SseCspKeywords>> GetSseCspKeywordsAsync(List<string> cspKeywordsAddress)
+        {
+            return await _provider.GetSseCspKeywordsAsync(cspKeywordsAddress);
         }
     }
 }

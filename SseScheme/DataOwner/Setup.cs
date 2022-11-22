@@ -310,7 +310,7 @@ namespace SseScheme.DataOwner {
                 {
                     await sw.WriteLineAsync($"{uniqueWrdslstHash[i]} {numSearchList[i]}");
                     kwList.Add(
-                            sha256Service.ComputeHash($"{uniqueWrdslstHash[i]} {numSearchList[i]}")
+                            sha256Service.ComputeHash($"{uniqueWrdslstHash[i]}")
                         );
                 }
             }
@@ -328,7 +328,7 @@ namespace SseScheme.DataOwner {
                 for (int i = 0; i < kwList.Count; i++)
                 {
                     kwNumFiles.Add($"{kwList[i]} {numSearchList[i]}");
-                    await sw.WriteLineAsync($"{kwList[i]} {numSearchList[i]}");
+                    await sw.WriteLineAsync($"{kwList[i]} {numFilesList[i]}");
                 }
             }
 
@@ -337,12 +337,10 @@ namespace SseScheme.DataOwner {
             {
                 foreach (var i in kwNumFiles)
                 {
-                    var hash = sha256Service.ComputeHash(i);
+                    var hash = sha256Service.ComputeHash(i.Split(" ")[0]);
                     await sw.WriteLineAsync(hash);
                     cspKeywordsAddressList.Add(hash);
                 }
-                    
-
             }
 
             var sseKeywordsList = new List<string>();

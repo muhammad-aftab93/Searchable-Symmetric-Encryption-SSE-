@@ -30,6 +30,11 @@ namespace SseScheme.Database.Providers
             await _dbContext.SaveChangesAsync();
         }
 
+        public async Task<List<SseCspKeywords>> GetSseCspKeywordsAsync(List<string> cspKeywordsAddress)
+        {
+            return await _dbContext.SseCspKeywords.Where(x => cspKeywordsAddress.Contains(x.CspKeywordsAddress)).ToListAsync();
+        }
+
         public async Task TruncateSseCspKeywordsTable()
         {
             _dbContext.Database.ExecuteSqlRaw("TRUNCATE TABLE SseCspKeywords");
