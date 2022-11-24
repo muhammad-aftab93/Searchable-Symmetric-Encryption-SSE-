@@ -41,6 +41,12 @@ namespace SseScheme.Database.Providers
             _dbContext.Database.ExecuteSqlRaw("TRUNCATE TABLE SseKeywords");
             await _dbContext.SaveChangesAsync();
         }
+
+        public async Task UpdateSseKeywords(List<SseKeywords> sseKeywordsList)
+        {
+            _dbContext.UpdateRange(sseKeywordsList);
+            await _dbContext.SaveChangesAsync();
+        }
     }
 }
 

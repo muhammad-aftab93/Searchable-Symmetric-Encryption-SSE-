@@ -27,6 +27,11 @@ namespace SseScheme.Services
         {
             return await _provider.GetSseKeywordsAsync(keywordHash);   
         }
+
+        public async Task UpdateSseKeywords(List<SseKeywords> sseKeywordsList)
+        {
+            await _provider.UpdateSseKeywords(sseKeywordsList);
+        }
     }
 }
 

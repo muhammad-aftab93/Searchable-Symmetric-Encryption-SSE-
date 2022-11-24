@@ -203,9 +203,14 @@ namespace SseScheme.UserSearch
                 stopwatch.Stop();
                 Console.WriteLine("Time taken: " + stopwatch.ElapsedMilliseconds + " milliseconds");
 
+
+                ///////////////////////////////////////////////////////////////////////////
+                ///////////////// Updating the NumSearch in SseKeywords ///////////////////
+                ///////////////////////////////////////////////////////////////////////////
+                // SseKeyword
+                await sseKeywordsService.UpdateSseKeywords(sseKeywordsList);
+
             }
-
-
         }
 	}
 }
