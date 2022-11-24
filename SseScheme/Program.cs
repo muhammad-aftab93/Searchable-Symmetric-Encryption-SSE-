@@ -8,6 +8,7 @@ while (repeat.ToLower() == "y")
     Console.WriteLine("Choose from the following options!");
     Console.WriteLine("1. Setup");
     Console.WriteLine("2. Keyword Search");
+    Console.WriteLine("3. Add New Files");
 
     var choice = Console.ReadLine();
     switch (choice)
@@ -17,6 +18,9 @@ while (repeat.ToLower() == "y")
             break;
         case "2":
             await new UserSearch().Start();
+            break;
+        case "3":
+            await new Insert().Start();
             break;
         default:
             break;

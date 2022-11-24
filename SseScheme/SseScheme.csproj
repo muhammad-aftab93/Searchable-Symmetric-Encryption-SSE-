@@ -14,7 +14,6 @@
     <None Remove="Microsoft.EntityFrameworkCore.Design" />
     <None Remove="Microsoft.Extensions.Hosting" />
     <None Remove="Services\" />
-    <None Remove="DataFiles\" />
     <None Remove="DataOwner\" />
     <None Remove="UserSearch\" />
     <None Remove="DataOwner\DataFiles\" />
@@ -26,6 +25,7 @@
     <None Remove="UserSearch\Cache\" />
     <None Remove="UserSearch\Data\" />
     <None Remove="UserSearch\DataFiles\" />
+    <None Remove="DataOwner\DataFilesNew\" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.0" />
@@ -40,7 +40,6 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Services\" />
-    <Folder Include="DataFiles\" />
     <Folder Include="DataOwner\" />
     <Folder Include="UserSearch\" />
     <Folder Include="DataOwner\DataFiles\" />
@@ -52,6 +51,7 @@
     <Folder Include="UserSearch\Cache\" />
     <Folder Include="UserSearch\Data\" />
     <Folder Include="UserSearch\DataFiles\" />
+    <Folder Include="DataOwner\DataFilesNew\" />
   </ItemGroup>
   <ItemGroup>
     <None Update="DataOwner\Keys\secret.iv">
@@ -226,6 +226,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="DataOwner\DataFiles\3.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="DataOwner\DataFilesNew\4.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
