@@ -97,11 +97,7 @@ namespace SseScheme.UserSearch
                 var kw = new List<string>();
                 foreach (var i in hashKeywords)
                     kw.Add(sha256Service.ComputeHash(i));
-                //var kw = new List<string>();
-                //foreach (var item in keywordNumSearch)
-                //    kw.Add(
-                //            sha256Service.ComputeHash(item)
-                //        );
+                
 
                 // Updating
                 var keywordIncNumSearch = new List<string>();
@@ -140,22 +136,6 @@ namespace SseScheme.UserSearch
                         );
 
                 var searchCsp = await sseCspKeywordsService.GetSseCspKeywordsAsync(cspKeywordsAddress);
-
-                // Line # 160
-                // Decoding the filename
-                // foreach (var item in searchCsp)
-                // {
-                //     if (!Directory.Exists("UserSearch/Tmp"))
-                //         Directory.CreateDirectory("UserSearch/Tmp");
-
-                    // list of encrypted filenames containing the searched keyword
-                    // var encryptedFilenames = searchCsp.Select(x => x.CspKeywordValue);
-
-                    // list of plaintext filenames containing the searched keyword
-
-                // }
-
-
 
                 if (!Directory.Exists("UserSearch/Tmp"))
                         Directory.CreateDirectory("UserSearch/Tmp");
