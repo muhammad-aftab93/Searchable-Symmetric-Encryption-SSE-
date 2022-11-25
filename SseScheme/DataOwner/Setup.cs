@@ -5,18 +5,16 @@ using SseScheme.Services;
 
 namespace SseScheme.DataOwner {
     public class Setup {
-        AesEncryptionService aesService;
-        Sha256Service sha256Service;
-        HelperFunctions helperFunctions;
-        string key = string.Empty;
-        string iv = string.Empty;
+        AesEncryptionService _aesService;
+        Sha256Service _sha256Service;
+        string _key = string.Empty;
+        string _iv = string.Empty;
         int numSearch = 0;
 
         public Setup()
         {
-            aesService = new AesEncryptionService();
-            sha256Service = new Sha256Service();
-            helperFunctions = new HelperFunctions();
+            _aesService = new AesEncryptionService();
+            _sha256Service = new Sha256Service();
         }
 
         public async Task Start() {
@@ -25,17 +23,16 @@ namespace SseScheme.DataOwner {
             ///////////////////////////////////////////////////////////////////////////
             Console.WriteLine("Symmetric Searchable Encryption");
             Console.WriteLine("Do you want to generate new key? [y/n]");
-            //var choice = Console.ReadLine();
             var choice = "y";
 
             if(choice == "y" || choice == "Y")
             {
                 // Generating the key and the initialization vector
-                (key, iv) = aesService.GenerateNewKey();
-                File.WriteAllText("DataOwner/Keys/key.txt", key);
-                File.WriteAllText("UserSearch/Keys/key.txt", key);
-                File.WriteAllText("DataOwner/Keys/iv.txt", iv);
-                File.WriteAllText("UserSearch/Keys/iv.txt", iv);
+                (_key, _iv) = _aesService.GenerateNewKey();
+                File.WriteAllText("DataOwner/Keys/key.txt", _key);
+                File.WriteAllText("UserSearch/Keys/key.txt", _key);
+                File.WriteAllText("DataOwner/Keys/iv.txt", _iv);
+                File.WriteAllText("UserSearch/Keys/iv.txt", _iv);
             }
             else
             {
@@ -92,7 +89,7 @@ namespace SseScheme.DataOwner {
                 var plainContent = File.ReadAllText($"DataOwner/DataFiles/{file.Name}");
 
                 // Encrypting file and copying the encrypted file into the DataOwner/DataFilesEncryped
-                var encryptedContent = aesService.EncryptStringToBytes_Aes(plainContent, Convert.FromBase64String(key), Convert.FromBase64String(iv));
+                var encryptedContent = _aesService.EncryptStringToBytes_Aes(plainContent, Convert.FromBase64String(_key), Convert.FromBase64String(_iv));
 
                 var encryptedFile = $"DataOwner/DataFilesEncrypted/{filename}.aes";
                 using var fs = new StreamWriter(encryptedFile);
@@ -127,7 +124,7 @@ namespace SseScheme.DataOwner {
                 using (var sw1 = new StreamWriter("DataOwner/Cache/tmp.aes"))
                 {
                     encryptedFilename = Convert.ToBase64String(
-                        aesService.EncryptStringToBytes_Aes(filename, Convert.FromBase64String(key), Convert.FromBase64String(iv))
+                        _aesService.EncryptStringToBytes_Aes(filename, Convert.FromBase64String(_key), Convert.FromBase64String(_iv))
                         );
                     await sw1.WriteLineAsync(encryptedFilename);
                 }
@@ -223,7 +220,7 @@ namespace SseScheme.DataOwner {
 
             // Encrypting the unique file
             using var encWordList = new StreamWriter("DataOwner/Cache/UniqueWordList.aes");
-            var encryptedWordList = aesService.EncryptStringToBytes_Aes(string.Join("\n", mergedUniqueListWords), Convert.FromBase64String(key), Convert.FromBase64String(iv));
+            var encryptedWordList = _aesService.EncryptStringToBytes_Aes(string.Join("\n", mergedUniqueListWords), Convert.FromBase64String(_key), Convert.FromBase64String(_iv));
             await encWordList.WriteLineAsync(Convert.ToBase64String(encryptedWordList));
 
             // Time taken to merge and encrypt all files.
@@ -266,7 +263,7 @@ namespace SseScheme.DataOwner {
             foreach (var word in mergedUniqueListWords)
             {
                 // hash
-                uniqueWrdslstHash.Add(sha256Service.ComputeHash(word));
+                uniqueWrdslstHash.Add(_sha256Service.ComputeHash(word));
 
                 // number of files
                 int count = 0;
@@ -314,7 +311,7 @@ namespace SseScheme.DataOwner {
                 {
                     await sw.WriteLineAsync($"{uniqueWrdslstHash[i]} {numSearchList[i]}");
                     kwList.Add(
-                            sha256Service.ComputeHash($"{uniqueWrdslstHash[i]}")
+                            _sha256Service.ComputeHash($"{uniqueWrdslstHash[i]}")
                         );
                 }
             }
@@ -341,7 +338,7 @@ namespace SseScheme.DataOwner {
             {
                 foreach (var i in kwNumFiles)
                 {
-                    var hash = sha256Service.ComputeHash(i.Split(" ")[0]);
+                    var hash = _sha256Service.ComputeHash(i.Split(" ")[0]);
                     await sw.WriteLineAsync(hash);
                     cspKeywordsAddressList.Add(hash);
                 }
@@ -375,9 +372,9 @@ namespace SseScheme.DataOwner {
 
                 foreach(var value in wordFilenameHash)
                 {
-                    var hash1 = sha256Service.ComputeHash(value.Item1);
-                    var hash2 = sha256Service.ComputeHash(hash1);
-                    var hash3 = sha256Service.ComputeHash(hash2);
+                    var hash1 = _sha256Service.ComputeHash(value.Item1);
+                    var hash2 = _sha256Service.ComputeHash(hash1);
+                    var hash3 = _sha256Service.ComputeHash(hash2);
 
                     var sseCspKeyword = $"{hash3} {value.Item2}";
                     await sw.WriteLineAsync(sseCspKeyword);
@@ -397,7 +394,7 @@ namespace SseScheme.DataOwner {
             await sseKeywordService.TruncateSseKeywordsTable();
 
             // Creating entries in sse_keywords table
-             await sseKeywordService.AddSseKeywordsByListAsync(sseKeywordsList);
+             await sseKeywordService.InsertUpdateSseKeywordsByListAsync(sseKeywordsList);
 
             // Truncate table sse_csp_keywords table
             await sseCspKeywordsService.TruncateSseCspKeywordsTable();

@@ -1,29 +1,385 @@
 ﻿using System;
 using System.Diagnostics;
+using SseScheme.Services;
 
 namespace SseScheme.DataOwner
 {
 	public class Insert
 	{
-		public Insert()
+        AesEncryptionService _aesService;
+        Sha256Service _sha256Service;
+        string _key = string.Empty;
+        string _iv = string.Empty;
+        int numSearch = 0;
+
+        public Insert()
 		{
-		}
+            _aesService = new AesEncryptionService();
+            _sha256Service = new Sha256Service();
+
+            _key = File.ReadAllText("DataOwner/Keys/key.txt");
+            _iv = File.ReadAllText("DataOwner/Keys/iv.txt");
+        }
 
 		public async Task Start()
 		{
 			Console.WriteLine("\nInserting New Files:");
 
-			var stopwatch = new Stopwatch();
-			stopwatch.Start();
+            ///////////////////////////////////////////////////////////////////////////
+            //////////////////////////// Timer Starts Here ////////////////////////////
+            ///////////////////////////////////////////////////////////////////////////
+            // Timer starts now
+            var stopWatch = new Stopwatch();
+            stopWatch.Start();
 
-			string dirPath = "DataOwner/DataFilesNew/";
-			var dirInfo = new DirectoryInfo(dirPath);
-			var filesInfo = dirInfo.GetFiles();
-			Console.WriteLine($"Total number of files: {filesInfo.Count()}");
+            // Files Encryption Timer
+            var stopWatchFileEncryption = new Stopwatch();
+            stopWatchFileEncryption.Start();
 
-			var swFileEncryption = new Stopwatch();
+            ///////////////////////////////////////////////////////////////////////////
+            ////////////////////////// Data Files Encryption //////////////////////////
+            ///////////////////////////////////////////////////////////////////////////
+            var directory = new DirectoryInfo("DataOwner/DataFilesNew");   // Getting the directory information
+            var files = directory.GetFiles("*.txt"); // Getting all the text files
+            var numFiles = files.Count();
+            Console.WriteLine(@$"Total number of files: {numFiles}");
 
-		}
+            // Computes CspKeyValue=EncKske {filename+numFiles}
+            if (Directory.Exists("Data") && File.Exists("DataOwner/Data/Ins.CspKeyValue.txt"))
+                File.Delete("DataOwner/Data/Ins.CspKeyValue.txt");
+
+            // Deleting all previously encrypted files
+            if (Directory.Exists("DataOwner/DataFilesNewEncrypted"))
+            {
+                var encryptedDirectory = new DirectoryInfo("DataOwner/DataFilesNewEncrypted");
+                var oldEncryptedFiles = encryptedDirectory.GetFiles();
+                foreach (var file in oldEncryptedFiles)
+                    File.Delete($"DataOwner/DataFilesNewEncrypted/{file.Name}");
+            }
+            else
+            {
+                Directory.CreateDirectory("DataOwner/DataFilesNewEncrypted");
+            }
+
+            var filenames = new List<string>();
+            var encryptedFilenames = new List<string>();
+
+            if (File.Exists("DataOwner/Data/Ins.CspKeyValue.txt"))
+                File.Delete("DataOwner/Data/Ins.CspKeyValue.txt");
+
+            var wordFilenameHash = new List<(string, string)>();
+
+            foreach (var file in files)
+            {
+                var filename = Path.GetFileNameWithoutExtension(file.Name);
+                var plainContent = File.ReadAllText($"DataOwner/DataFilesNew/{file.Name}");
+
+                // Encrypting file and copying the encrypted file into the DataOwner/DataFilesNewEncryped
+                var encryptedContent = _aesService.EncryptStringToBytes_Aes(plainContent, Convert.FromBase64String(_key), Convert.FromBase64String(_iv));
+
+                var encryptedFile = $"DataOwner/DataFilesNewEncrypted/{filename}.aes";
+                using var fs = new StreamWriter(encryptedFile);
+                await fs.WriteLineAsync(Convert.ToBase64String(encryptedContent));
+
+                // Removes punctuation from the content
+                plainContent = new string(plainContent.Where(c => !char.IsPunctuation(c)).ToArray());
+
+                // Removes Carriage Return from the content
+                plainContent = plainContent.TrimEnd('\r', '\n');
+
+                // Removes all the new lines from the content
+                plainContent = plainContent.Replace("\n", "").Replace("\r", " ").Replace("\n\n", "");
+
+                // Create word list of the file and removing the duplicate words
+                var wordlist = plainContent.Split(" ").Distinct().Where(x => x != "").ToList();
+
+                // number of words in the wordlist
+                var count = wordlist.Count();
+
+                // Creating word list file
+                if (!Directory.Exists("DataOwner/Cache"))
+                    Directory.CreateDirectory("DataOwner/Cache");
+
+                using var sw = new StreamWriter($"DataOwner/Cache/{filename}.ins.wl.txt");
+                await sw.WriteLineAsync(string.Join("\n", wordlist));
+
+                filenames.Add($"{filename}.txt");
+
+                var encryptedFilename = string.Empty;
+                // encrypting seperated filenames
+                using (var sw1 = new StreamWriter("DataOwner/Cache/ins.tmp.aes"))
+                {
+                    encryptedFilename = Convert.ToBase64String(
+                        _aesService.EncryptStringToBytes_Aes(filename, Convert.FromBase64String(_key), Convert.FromBase64String(_iv))
+                        );
+                    await sw1.WriteLineAsync(encryptedFilename);
+                }
+
+                if (!Directory.Exists("DataOwner/Data"))
+                    Directory.CreateDirectory("DataOwner/Data");
+
+                // CspKeyValue
+                //var cspKeyValueList = new List<string>();
+                using (var csp = new StreamWriter("DataOwner/Data/Ins.CspKeyValue.txt", true))
+                {
+                    for (int i = 0; i < wordlist.Count(); i++)
+                    {
+                        await csp.WriteLineAsync(encryptedFilename);
+                        encryptedFilenames.Add(encryptedFilename);
+                        wordFilenameHash.Add((wordlist[i], encryptedFilename));
+                    }
+                        
+                }
+
+                // Total number of words in file
+                Console.WriteLine($"Number of words in file {filename}.ins.wl.txt: {count}");
+
+            }
+
+            Console.WriteLine("Files encrypted successfully.");
+
+			///////////////////////////////////////////////////////////////////////////
+            ////////////////////// Uploads Encrypted Files to CSP /////////////////////
+            ///////////////////////////////////////////////////////////////////////////
+            // Copying files: In real case, encrypted files will be uploaded to the clouds
+            if (!Directory.Exists("UserSearch/DataFilesNewEncrypted"))
+                Directory.CreateDirectory("UserSearch/DataFilesNewEncrypted");
+
+            var encFiles = Directory.GetFiles("DataOwner/DataFilesNewEncrypted");
+            foreach(var f in encFiles)
+            {
+                var source = $"DataOwner/DataFilesNewEncrypted/{Path.GetFileName(f)}";
+                var destination = $"UserSearch/DataFilesNewEncrypted/{Path.GetFileName(f)}";
+                File.Copy(source, destination, true);
+            }
+
+            // Time taken to encrypt all the files
+            stopWatchFileEncryption.Stop();
+            Console.WriteLine("Time taken for encrypting all the files: " + stopWatchFileEncryption.ElapsedMilliseconds + " milliseconds");
+
+
+            ///////////////////////////////////////////////////////////////////////////
+            /////////////////////// Creating combined word lists //////////////////////
+            ///////////////////////////////////////////////////////////////////////////
+
+            var stopwatchWordList = new Stopwatch();
+            stopwatchWordList.Start();
+
+            Console.WriteLine("Merging all the word list files");
+
+            using (var mergedFiles = File.Create("DataOwner/Cache/InsMergedFiles.txt"))
+            {
+                var cacheDirectory = new DirectoryInfo("DataOwner/Cache");   // Getting the directory information
+                var wordListFiles = cacheDirectory.GetFiles("*.wl.txt"); // Getting all the text files
+
+                foreach (var file in wordListFiles)
+                {
+                    using var input = File.OpenRead(file.FullName);
+                    input.CopyTo(mergedFiles);
+                }
+
+                Console.WriteLine("Files merged successfully.");
+            }
+
+
+
+            // Processing and validating merged list of words
+            var mergedListWords = File.ReadAllText("DataOwner/Cache/InsMergedFiles.txt");
+
+            // Removes punctuation from the content
+            mergedListWords = new string(mergedListWords.Where(c => !char.IsPunctuation(c)).ToArray());
+
+            using var mergedFileList = new StreamWriter("DataOwner/Cache/Ins.WordsList.txt");
+            await mergedFileList.WriteLineAsync(mergedListWords);
+
+            // Removing duplicate
+            //var mergedUniqueListWords = mergedListWords.Split("\n").Distinct();
+            var mergedUniqueListWords = mergedListWords.Split("\n").Where(x => x != ""); //
+
+            if (File.Exists("DataOwner/Cache/Ins.UniqueWordList.txt"))
+                File.Delete("DataOwner/Cache/Ins.UniqueWordList.txt");
+
+            using var uniqueWordList = new StreamWriter("DataOwner/Cache/Ins.UniqueWordList.txt");
+            await uniqueWordList.WriteLineAsync(string.Join("\n", mergedUniqueListWords));
+
+            Console.WriteLine("Wordlist created successfully.");
+
+            // Encrypting the unique file
+            using var encWordList = new StreamWriter("DataOwner/Cache/UniqueWordList.aes");
+            var encryptedWordList = _aesService.EncryptStringToBytes_Aes(string.Join("\n", mergedUniqueListWords), Convert.FromBase64String(_key), Convert.FromBase64String(_iv));
+            await encWordList.WriteLineAsync(Convert.ToBase64String(encryptedWordList));
+
+            // Time taken to merge and encrypt all files.
+            stopWatchFileEncryption.Stop();
+            Console.WriteLine("Time taken for merging and encrypting all the files: " + stopWatchFileEncryption.ElapsedMilliseconds + " milliseconds");
+
+            ///////////////////////////////////////////////////////////////////////////
+            //////// Calculating hash for each word - i.e, sse_keywords value /////////
+            //////// Calculating number of files containing particular keyword ////////
+            //////// Initializing NumSearch value for keywords ////////////////////////
+            ///////////////////////////////////////////////////////////////////////////
+
+            if (File.Exists("DataOwner/Data/Ins.Hash.wl.txt"))
+                File.Delete("DataOwner/Data/Ins.Hash.wl.txt");
+
+            if (File.Exists("DataOwner/Data/Ins.NumFiles.txt"))
+                File.Delete("DataOwner/Data/Ins.NumFiles.txt");
+
+            if (File.Exists("DataOwner/Data/Ins.NumSearch.txt"))
+                File.Delete("DataOwner/Data/Ins.NumSearch.txt");
+
+            // Stopwatch for the hashing function
+            var stopwatchHashing = new Stopwatch();
+            stopwatchHashing.Start();
+
+            // Read all files from the directory
+            var flInfo = new Dictionary<string, string>();
+            var dirInfo = new DirectoryInfo("DataOwner/DataFilesNew");
+            var fls = dirInfo.GetFiles("*.txt");
+            foreach (var file in fls)
+            {
+                flInfo.Add(file.Name, File.ReadAllText(file.FullName));
+            }
+
+            // Computing hash for each word
+            //var uniqueWrdslst = File.ReadAllText("DataOwner/Cache/UniqueWordList.txt").Split("\n");
+            var uniqueWrdslstHash = new List<string>();
+            var numFilesList = new List<int>();
+            var numSearchList = new List<int>();
+            foreach (var word in mergedUniqueListWords)
+            {
+                // hash
+                uniqueWrdslstHash.Add(_sha256Service.ComputeHash(word));
+
+                // number of files
+                int count = 0;
+                foreach (var cal in flInfo.Values)
+                    if (cal.Contains(word))
+                        count++;
+
+                // num files
+                numFilesList.Add(count);
+
+                // num Search
+                numSearchList.Add(numSearch);
+            }
+
+            // Files writes
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.Hash.wl.txt"))
+            {
+                await sw.WriteLineAsync(string.Join("\n", uniqueWrdslstHash));
+            }
+
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.NumFiles.txt"))
+            {
+                await sw.WriteLineAsync(string.Join("\n", numFilesList));
+            }
+
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.NumSearch.txt"))
+            {
+                await sw.WriteLineAsync(string.Join("\n", numSearchList));
+            }
+
+            // stopwatch
+            stopwatchHashing.Stop();
+            Console.WriteLine("Time taken by hashing algorithm: " + stopwatchHashing.ElapsedMilliseconds + " milliseconds");
+
+
+            // Stopwatch for Kw and Csp Function
+            var stopwatchCspFunc = new Stopwatch();
+            stopwatchCspFunc.Start();
+
+            // Calculates Kw = SHA256 (keyword + NumberSearch)
+            var kwList = new List<string>();
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.KeywordNumSearch.txt"))
+            {
+                for (int i = 0; i < uniqueWrdslstHash.Count; i++)
+                {
+                    await sw.WriteLineAsync($"{uniqueWrdslstHash[i]} {numSearchList[i]}");
+                    kwList.Add(
+                            _sha256Service.ComputeHash($"{uniqueWrdslstHash[i]}")
+                        );
+                }
+            }
+
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.Kw.txt"))
+            {
+                foreach (var i in kwList)
+                    await sw.WriteLineAsync(i);
+            }
+
+            // Calculates CspKeywordsAddress = Sha256 (Kw + NumFiles)
+            var kwNumFiles = new List<string>();
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.KwNumFiles.txt"))
+            {
+                for (int i = 0; i < kwList.Count; i++)
+                {
+                    kwNumFiles.Add($"{kwList[i]} {numSearchList[i]}");
+                    await sw.WriteLineAsync($"{kwList[i]} {numFilesList[i]}");
+                }
+            }
+
+            var cspKeywordsAddressList = new List<string>();
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.CspKeywordsAddress.txt"))
+            {
+                foreach (var i in kwNumFiles)
+                {
+                    var hash = _sha256Service.ComputeHash(i.Split(" ")[0]);
+                    await sw.WriteLineAsync(hash);
+                    cspKeywordsAddressList.Add(hash);
+                }
+            }
+
+            var sseKeywordsList = new List<string>();
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.SseKeywords.txt"))
+            {
+                for (int i = 0; i < kwNumFiles.Count; i++)
+                {
+                    var sseKeyword = $"{uniqueWrdslstHash[i]} {numFilesList[i]} {numSearchList[i]}";
+                    await sw.WriteLineAsync(sseKeyword);
+                    sseKeywordsList.Add(sseKeyword);
+                }
+            }
+
+            // stopwatch
+            stopwatchCspFunc.Stop();
+            Console.WriteLine("Time taken for calculating Kw and CSP Address Algorithm: " + stopwatchCspFunc.ElapsedMilliseconds + " milliseconds");
+
+
+            var sseCspKeywordsList = new List<string>();
+            using (var sw = new StreamWriter("DataOwner/Data/Ins.SseCspKeywords.txt"))
+            {
+                foreach(var value in wordFilenameHash)
+                {
+                    var hash1 = _sha256Service.ComputeHash(value.Item1);
+                    var hash2 = _sha256Service.ComputeHash(hash1);
+                    var hash3 = _sha256Service.ComputeHash(hash2);
+
+                    var sseCspKeyword = $"{hash3} {value.Item2}";
+                    await sw.WriteLineAsync(sseCspKeyword);
+                    sseCspKeywordsList.Add(sseCspKeyword);
+                }
+            }
+
+
+            ///////////////////////////////////////////////////////////////////////////
+            /////////////// Uploading evaluated data into the database ////////////////
+            ///////////////////////////////////////////////////////////////////////////
+
+            var sseKeywordService = new SseKeywordsService();
+            var sseCspKeywordsService = new SseCspKeywordsService();
+
+            // Creating entries in sse_keywords table
+             await sseKeywordService.InsertUpdateSseKeywordsByListAsync(sseKeywordsList);
+
+            // Creating entries in sse_csp_keywords table
+            await sseCspKeywordsService.AddSseCspKeywordsByListAsync(sseCspKeywordsList);
+
+            // Stopwatch stops here.
+            stopWatch.Stop();
+            Console.WriteLine("Total Time taken by script: " + stopWatch.ElapsedMilliseconds + " milliseconds");
+
+        }
 	}
 }
 

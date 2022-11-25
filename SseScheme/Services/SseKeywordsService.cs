@@ -13,9 +13,9 @@ namespace SseScheme.Services
             _provider = new SseKeywordsProvider();
         }
 
-        public async Task AddSseKeywordsByListAsync(List<string> sseKeywordsList)
+        public async Task InsertUpdateSseKeywordsByListAsync(List<string> sseKeywordsList)
         {
-            await _provider.AddSseKeywordsByListAsync(sseKeywordsList);
+            await _provider.InsertUpdateSseKeywordsByListAsync(sseKeywordsList);
         }
 
         public async Task TruncateSseKeywordsTable()

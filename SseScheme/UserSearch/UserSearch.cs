@@ -15,9 +15,35 @@ namespace SseScheme.UserSearch
         string _iv = string.Empty;
 
 
+        public void Reset()
+        {
+            var dirPaths = new string[]
+            {
+                "DataOwner/DataFilesEncrypted",
+                "DataOwner/DataFilesNewEncrypted",
+                "DataOwner/Cache",
+                "UserSearch/DataFiles",
+            };
+
+            foreach (var dirPath in dirPaths)
+            {
+                if (Directory.Exists(dirPath))
+                {
+                    var dirInfo = new DirectoryInfo(dirPath);
+                    var filesInfo = dirInfo.GetFiles();
+
+                    foreach (var fileInfo in filesInfo)
+                        File.Delete(fileInfo.FullName);
+                }
+            }
+
+        }
+
 		public UserSearch()
 		{
-			sha256Service = new Sha256Service();
+            Reset();
+
+            sha256Service = new Sha256Service();
 			sseKeywordsService = new SseKeywordsService();
             sseCspKeywordsService = new SseCspKeywordsService();
 
@@ -92,7 +118,7 @@ namespace SseScheme.UserSearch
                 // Searching
                 var keywordNumSearch = new List<string>();
                 for (int i = 0; i < hashKeywords.Count; i++)
-                    keywordNumSearch.Add($"{hashKeywords[i]} {numSearches}");
+                    keywordNumSearch.Add($"{hashKeywords[i]} {numSearches[i]}");
 
                 var kw = new List<string>();
                 foreach (var i in hashKeywords)
@@ -127,7 +153,8 @@ namespace SseScheme.UserSearch
                 // Updating
                 var updatedKwNumFiles = new List<string>();
                 for (int i = 0; i < updatedKw.Count; i++)
-                    updatedKwNumFiles.Add($"{updatedKw[i]} {numFiles[i]}");
+                    if(Convert.ToInt32(numFiles[i]) != 0)
+                        updatedKwNumFiles.Add($"{updatedKw[i]} {numFiles[i]}");
 
                 var updatedCspKeywordsAddress = new List<string>();
                 foreach(var item in updatedKwNumFiles)
@@ -173,6 +200,8 @@ namespace SseScheme.UserSearch
                 {
                     Console.WriteLine("\nFile to decrypt: " + filename + ".aes");
                     var encryptedFilePath = $"UserSearch/DataFilesEncrypted/{filename}.aes";
+                    if (!File.Exists(encryptedFilePath))
+                        encryptedFilePath = $"UserSearch/DataFilesNewEncrypted/{filename}.aes";
                     var decryptedFilePath = $"UserSearch/DataFiles/{filename}.txt";
 
                     // Reading content of encrypted file
@@ -189,12 +218,6 @@ namespace SseScheme.UserSearch
                     {
                         await sw.WriteLineAsync(plainContent);
                     }
-                }
-
-                using (var sw = new StreamWriter("DataOwner/Data/UpdatedSseCspKeyword.txt"))
-                {
-                    for (int i = 0; i < updatedCspKeywordsAddress.Count; i++)
-                        await sw.WriteLineAsync($"{searchCsp[i].CspKeywordsId} {updatedCspKeywordsAddress[i]} {searchCsp[i].CspKeywordValue}");
                 }
 
                 Console.WriteLine("\nFiles containing the keywords have been placed in UserSearch/DataFiles/ folder.");
