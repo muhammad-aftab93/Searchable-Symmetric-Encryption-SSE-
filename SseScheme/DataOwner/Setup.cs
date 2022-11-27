@@ -23,7 +23,7 @@ namespace SseScheme.DataOwner {
             ///////////////////////////////////////////////////////////////////////////
             Console.WriteLine("Symmetric Searchable Encryption");
             Console.WriteLine("Do you want to generate new key? [y/n]");
-            var choice = "y";
+            var choice = Console.ReadLine();
 
             if(choice == "y" || choice == "Y")
             {
