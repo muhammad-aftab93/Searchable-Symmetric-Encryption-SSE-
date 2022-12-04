@@ -227,6 +227,8 @@ namespace SseScheme.DataOwner {
             stopWatchFileEncryption.Stop();
             Console.WriteLine("Time taken for merging and encrypting all the files: " + stopWatchFileEncryption.ElapsedMilliseconds + " milliseconds");
 
+            Console.WriteLine($"Total Unique words: {mergedUniqueListWords.Count()}");
+
             ///////////////////////////////////////////////////////////////////////////
             //////// Calculating hash for each word - i.e, sse_keywords value /////////
             //////// Calculating number of files containing particular keyword ////////
