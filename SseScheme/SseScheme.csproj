@@ -66,7 +66,7 @@
     <Content Include="DataOwner\DataFiles\*.*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Update="DataOwner\DataFilesNew\*.*">
+    <Content Include="DataOwner\DataFilesNew\*.*">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <None Update="DataOwner\Keys\key.txt">
