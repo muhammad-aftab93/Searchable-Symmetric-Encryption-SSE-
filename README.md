@@ -1,6 +1,14 @@
 # Coursework2 Assignment2
 ## Symmetric Searchable Encryption Scheme
 
+__Demo Video Link:__
+
+https://youtu.be/vJDQZlD-BlA
+
+__Github Repository:__
+
+https://github.com/muhammad-aftab93/Coursework2Assignment2/tree/master
+
 Note: This is a Markdown document (.md extension), the best way to view it is to open this ReadMe file in Visual Studio Code and Rigth click on this file (in Visual Studio Code) and click "Open Preview".
 
 __Requirements:__
