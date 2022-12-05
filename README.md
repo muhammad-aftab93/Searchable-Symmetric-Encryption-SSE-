@@ -13,8 +13,9 @@ Note: This is a Markdown document (.md extension), the best way to view it is to
 
 __Requirements:__
 
-1. "_Visual Studio_" (latest is recommended) to open project in "_Visual Studio_".
-2. Install "_MS SQL Server_" and "_MS SQL Server Management Studio_" to create and connect to the database.
+1. "_.Net 6 & 7 SDKs_", Install .Net 6 and .Net 7 SDKs on you machine in order to compile and run this project.
+2. "_Visual Studio_" (latest is recommended) to open project in "_Visual Studio_".
+3. Install "_MS SQL Server_" and "_MS SQL Server Management Studio_" to create and connect to the database.
 
 __How to setup this project:__
 1. Unzip project zip file "_COMP.SEC.220_Coursework_II.zip_".
